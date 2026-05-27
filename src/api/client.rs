@@ -28,7 +28,8 @@ impl Bybit {
         &self,
         start_time: i64,
         end_time: i64,
-    ) -> Result<Value, Box<dyn std::error::Error>> {
+    ) -> Result<Value, Box<dyn std::error::Error>> 
+    {
         let (client, query, timestamp) = (
             Client::new(),
             format!(
