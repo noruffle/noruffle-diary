@@ -1,2 +1,2 @@
-pub use trade::Trade;
+pub use trade::Order;
 mod trade;

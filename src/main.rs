@@ -3,26 +3,40 @@ mod collector;
 mod domain;
 mod storage;
 
-use {api::BybitClient, collector::TradeCollector, storage::TradeStore};
+use {
+    api::Bybit, 
+    collector::Orders, 
+    storage::Storage,
+};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<
+    (), 
+    Box<dyn std::error::Error>
+> 
+{
     println!("\nI. Fetching API_KEY...");
-    let client = BybitClient::new(
-    dotenv::var("API_KEY").expect("API_KEY incorrect"),
-    dotenv::var("API_SECRET").expect("API_SECRET incorrect"),
-  );
-  println!("I.I. API_KEY has been fetched");
+    let client = Bybit::new(
+        dotenv::var("API_KEY")
+            .expect("API_KEY incorrect"),
+        dotenv::var("API_SECRET")
+            .expect("API_SECRET incorrect"),
+        dotenv::var("BASE_URL")
+            .expect("BASE_URL incorrect"),
+    );
+    println!("I.I. API_KEY has been fetched");
 
-  println!("\nII. Connecting to Bybit...");
-  let mut collector = TradeCollector::new(client);
-  println!("II.I. Bybit API connected");
+    println!("\nII. Connecting to Bybit...");
+    let mut collector = Orders::connect_client(
+        client
+    );
+    println!("II.I. Bybit API connected");
 
-  println!("\nIII. Collecting an orders...");
-  let trades = collector.fetch_all_trades()?;
-  TradeStore::save_by_days(trades)?;
-  println!("III.I. Orders has been collected");
+    println!("\nIII. Collecting an orders...");
+    let trades = collector.collect()?;
+    Storage::save_and_sort_by_days(trades)?;
+    println!("III.I. Orders has been collected");
 
-  println!("done");
+    println!("\nEverything is done.");
 
-  Ok(())
+    Ok(())
 }

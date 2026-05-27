@@ -1,34 +1,59 @@
-use crate::domain::Trade;
-use chrono::{ TimeZone, Utc};
-use std::fs::{create_dir_all, OpenOptions};
-use std::io::Write;
+use {
+    crate::domain::Order,
+    chrono::{TimeZone, Utc},
+    std::{
+        fs::{create_dir_all, OpenOptions},
+        io::Write,
+        collections::HashMap,
+    },
+};
 
-pub struct TradeStore;
+pub struct Storage;
 
-impl TradeStore {
-    pub fn save_by_days(trades: Vec<Trade>) -> Result<(), Box<dyn std::error::Error>> {
-        let mut buckets: std::collections::HashMap<String, Vec<Trade>> = std::collections::HashMap::new();
+impl Storage {
+    pub fn save_and_sort_by_days(
+        orders: Vec<Order>
+    ) -> Result<(), Box<dyn std::error::Error>> 
+    {
+        let mut buckets: HashMap<
+            String,
+            Vec<Order>
+        > = HashMap::new();
 
-        for t in trades {
-            let dt = Utc
-                .timestamp_millis_opt(t.exec_time)
+        for order in orders {
+            let utc = Utc
+                .timestamp_millis_opt(
+                    order.exec_time
+                )
                 .single()
                 .unwrap_or_else(|| Utc::now());
 
-            let day = dt.format("%Y-%m-%d").to_string();
-            buckets.entry(day).or_default().push(t);
+            let day = utc
+                .format("%Y-%m-%d")
+                .to_string();
+            buckets.entry(day)
+                .or_default()
+                .push(order);
         }
 
         create_dir_all("data")?;
 
-        for (day, trades) in buckets {
-            let json_path = format!("data/{}.json", day);
-            let csv_path = format!("data/{}.csv", day);
+        for (day, orders) in buckets {
+            let json_path = format!(
+                "data/json/{}.json",
+                day
+            );
+            let csv_path = format!(
+                "data/csv/{}.csv",
+                day
+            );
 
             // JSON
             std::fs::write(
                 &json_path,
-                serde_json::to_string_pretty(&trades)?,
+                serde_json::to_string_pretty(
+                    &orders
+                )?,
             )?;
 
             // CSV
@@ -37,11 +62,16 @@ impl TradeStore {
                 .append(true)
                 .open(&csv_path)?;
 
-            for t in trades {
+            for order in orders {
                 writeln!(
                     file,
                     "{},{},{},{},{},{}",
-                    t.exec_id, t.symbol, t.side, t.price, t.qty, t.exec_time
+                    order.id,
+                    order.symbol, 
+                    order.side, 
+                    order.price, 
+                    order.qty, 
+                    order.exec_time,
                 )?;
             }
         }

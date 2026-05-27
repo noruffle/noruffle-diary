@@ -1,9 +1,11 @@
-use serde::{Deserialize, Serialize};
-use std::hash::{Hash, Hasher};
+use {
+    serde::{Deserialize, Serialize},
+    std::hash::{Hash, Hasher},
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Trade {
-    pub exec_id: String,
+pub struct Order {
+    pub id: String,
     pub symbol: String,
     pub side: String,
     pub price: String,
@@ -12,15 +14,15 @@ pub struct Trade {
 }
 
 // dedup ключ
-impl PartialEq for Trade {
+impl PartialEq for Order {
     fn eq(&self, other: &Self) -> bool {
-        self.exec_id == other.exec_id
+        self.id == other.id
     }
 }
-impl Eq for Trade {}
+impl Eq for Order {}
 
-impl Hash for Trade {
+impl Hash for Order {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.exec_id.hash(state);
+        self.id.hash(state);
     }
 }
